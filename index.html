@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPA Command — Localization Quality Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#004B8B;--navy-mid:#185FA5;--navy-dark:#042C53;
+  --teal:#0F6E56;--teal-light:#1D9E75;
+  --amber:#854F0B;--amber-light:#EF9F27;
+  --red:#A32D2D;--red-light:#E24B4A;
+  --page-bg:#f8f9fc;--card-bg:#ffffff;
+  --border:rgba(0,75,139,0.12);
+  --text-primary:#1a2332;--text-muted:#6b7a8d;
+  --navy-tint:#E6F1FB;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;background:var(--page-bg);color:var(--text-primary);line-height:1.5;min-height:100vh}
+/* TOP BAR */
+#topbar{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1.5px solid var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;border-radius:6px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:18px;height:18px}
+.brand-name{font-size:13px;text-transform:uppercase;letter-spacing:0.08em;font-weight:500;color:var(--navy)}
+.brand-sub{font-size:11px;color:var(--text-muted)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--teal-light);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+.live-label{font-size:11px;font-weight:500;color:var(--teal)}
+.timestamp{font-size:11px;color:var(--text-muted)}
+.btn-ghost{background:none;border:0.5px solid var(--border);border-radius:4px;padding:4px 10px;font-size:11px;color:var(--text-primary);cursor:pointer;font-family:inherit}
+.btn-ghost:hover{border-color:var(--navy);color:var(--navy)}
+/* LAYOUT */
+.main-layout{display:grid;grid-template-columns:1fr 380px;gap:16px;padding:16px 20px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.main-layout{grid-template-columns:1fr}}
+@media(max-width:640px){.main-layout{padding:10px}}
+/* CARDS */
+.card{background:#fff;border-radius:10px;border:0.5px solid var(--border)}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:0.5px solid var(--border)}
+.card-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);font-weight:500}
+/* KPI STATS */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:640px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+.kpi-card{background:#fff;border-radius:10px;border:0.5px solid var(--border);padding:12px 14px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px}
+.kpi-card.red::before{background:var(--red-light)}
+.kpi-card.amber::before{background:var(--amber-light)}
+.kpi-card.teal::before{background:var(--teal-light)}
+.kpi-card.navy::before{background:var(--navy)}
+.kpi-num{font-size:26px;font-weight:500;color:var(--text-primary);line-height:1.1;margin:4px 0 2px}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted)}
+.kpi-sub{font-size:10px;margin-top:4px}
+/* CAPA LOG */
+.log-wrap{overflow:hidden}
+.capa-row{border-bottom:0.5px solid var(--border);padding:10px 16px;cursor:pointer;transition:background 0.1s}
+.capa-row:hover{background:#fafbfd}
+.capa-row:last-child{border-bottom:none}
+.capa-row-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ref-pill{background:var(--navy-tint);color:var(--navy);font-size:10px;border-radius:4px;padding:2px 6px;white-space:nowrap;font-weight:500}
+.project-name{font-size:12px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.severity-badge,.status-pill{font-size:10px;border-radius:10px;padding:2px 8px;font-weight:500;white-space:nowrap}
+.sev-minor{background:#E6F5F0;color:var(--teal)}
+.sev-major{background:#FEF3E2;color:var(--amber)}
+.sev-critical{background:#FDEAEA;color:var(--red)}
+.stat-open{background:#FDEAEA;color:var(--red)}
+.stat-in-progress{background:#FEF3E2;color:var(--amber)}
+.stat-closed{background:#E6F5F0;color:var(--teal)}
+.stat-verified{background:var(--navy-tint);color:var(--navy)}
+.capa-row-sub{font-size:10px;color:var(--text-muted);margin-top:3px}
+.capa-row-meta{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.due-date{font-size:10px;color:var(--text-muted)}
+.due-date.overdue{color:var(--red)}
+/* EXPANDED ROW */
+.capa-expanded{background:#fafbfd;border-bottom:0.5px solid var(--border);padding:14px 16px;display:none}
+.capa-expanded.open{display:block}
+.expand-section{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:500;margin-bottom:4px;margin-top:12px}
+.expand-text{font-size:12px;color:var(--text-primary);line-height:1.6}
+.expand-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:500px){.expand-grid{grid-template-columns:1fr}}
+.expand-action-card{background:#fff;border:0.5px solid var(--border);border-radius:8px;padding:10px 12px}
+.expand-footer{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:0.5px solid var(--border);flex-wrap:wrap;gap:8px}
+.expand-footer-item{font-size:11px;color:var(--text-muted)}
+.expand-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn-navy{background:var(--navy);color:#fff;border:none;border-radius:4px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:500}
+.btn-navy:hover{background:var(--navy-dark)}
+.btn-danger{background:none;border:0.5px solid var(--red-light);color:var(--red);border-radius:4px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:inherit}
+.btn-danger:hover{background:#FDEAEA}
+/* FORM */
+.form-body{padding:16px}
+.form-group{margin-bottom:12px}
+.form-label{font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);font-weight:500;display:block;margin-bottom:4px}
+.form-input,.form-select,.form-textarea{width:100%;border:0.5px solid var(--border);border-radius:4px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--text-primary);background:#fff;outline:none;transition:border-color 0.15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--navy-mid)}
+.form-textarea{resize:vertical;line-height:1.5}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.severity-toggle{display:flex;gap:6px}
+.sev-btn{flex:1;border:0.5px solid var(--border);background:#fff;border-radius:4px;padding:6px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--text-muted);transition:all 0.15s;text-align:center}
+.sev-btn.active-minor{background:var(--teal);color:#fff;border-color:var(--teal)}
+.sev-btn.active-major{background:var(--amber-light);color:#fff;border-color:var(--amber-light)}
+.sev-btn.active-critical{background:var(--red-light);color:#fff;border-color:var(--red-light)}
+.form-error{font-size:10px;color:var(--red);margin-top:3px;display:none}
+.form-error.show{display:block}
+.btn-primary{width:100%;background:var(--navy);color:#fff;border:none;border-radius:4px;padding:9px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;margin-bottom:6px}
+.btn-primary:hover{background:var(--navy-dark)}
+.btn-reset{width:100%;background:none;border:0.5px solid var(--border);border-radius:4px;padding:8px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--text-muted)}
+.btn-reset:hover{border-color:var(--navy);color:var(--navy)}
+.pulsing-red{width:7px;height:7px;border-radius:50%;background:var(--red-light);animation:pulse-dot 2s ease-in-out infinite;display:inline-block;margin-right:6px}
+/* HEATMAP */
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:14px 16px 6px}
+.heatmap-cell{width:100%;aspect-ratio:1;border-radius:3px}
+.heatmap-dates{display:flex;justify-content:space-between;padding:0 16px 12px;font-size:9px;color:var(--text-muted)}
+/* BAR CHART */
+.bar-chart{padding:12px 16px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-label{font-size:11px;color:var(--text-primary);width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:6px;background:#eef2f8;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:var(--navy);border-radius:3px;transition:width 0.3s}
+.bar-count{font-size:10px;color:var(--text-muted);width:20px;text-align:right;flex-shrink:0}
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;left:24px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.toast{background:#fff;border-radius:6px;padding:10px 14px;font-size:11px;border-left:3px solid;animation:toast-in 0.2s ease;max-width:260px}
+@keyframes toast-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+.toast.green{border-color:var(--teal-light);color:var(--teal)}
+.toast.blue{border-color:var(--navy-mid);color:var(--navy-mid)}
+.toast.red{border-color:var(--red-light);color:var(--red)}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-card{background:#fff;border-radius:10px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;padding:28px 32px}
+@media(max-width:640px){.modal-card{padding:20px 16px}}
+.modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.modal-ref{font-size:12px;color:var(--navy);font-weight:500}
+.modal-title{font-size:20px;font-weight:500;color:var(--text-primary);margin:6px 0}
+.modal-meta{font-size:11px;color:var(--text-muted);margin-bottom:16px}
+.modal-hr{border:none;border-top:0.5px solid var(--border);margin:16px 0}
+.modal-section-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);font-weight:500;margin-bottom:6px}
+.modal-text{font-size:13px;color:var(--text-primary);line-height:1.6;margin-bottom:16px}
+.modal-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:500px){.modal-action-grid{grid-template-columns:1fr}}
+.modal-action-card{background:var(--page-bg);border:0.5px solid var(--border);border-radius:8px;padding:14px}
+.modal-footer-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:16px}
+.modal-btn-row{display:flex;gap:10px}
+.modal-btn-row .btn-navy{font-size:12px;padding:8px 20px}
+/* ONBOARDING MODAL */
+.onboard-card{background:#fff;border-radius:10px;max-width:480px;width:100%;padding:32px;text-align:center}
+.onboard-logo{width:32px;height:32px;border-radius:6px;background:var(--navy);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px}
+.onboard-title{font-size:18px;font-weight:500;color:var(--text-primary);margin-bottom:6px}
+.onboard-sub{font-size:13px;color:var(--text-muted);margin-bottom:20px}
+.onboard-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;text-align:left}
+.onboard-step{background:var(--page-bg);border:0.5px solid var(--border);border-radius:8px;padding:12px}
+.onboard-step-num{font-size:10px;color:var(--navy);font-weight:500;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
+.onboard-step-title{font-size:12px;font-weight:500;color:var(--text-primary);margin-bottom:4px}
+.onboard-step-desc{font-size:11px;color:var(--text-muted);line-height:1.4}
+.onboard-note{font-size:10px;color:var(--text-muted);margin-top:10px}
+/* KEDI */
+#kedi-container{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;align-items:center;cursor:pointer;user-select:none}
+#kedi-canvas{animation:breathe 3s ease-in-out infinite;transform-origin:bottom center}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
+@keyframes wake{0%{transform:scale(1)}40%{transform:scale(1.1) translateY(-3px)}100%{transform:scale(1)}}
+@keyframes bounce{0%{transform:translateY(0)}35%{transform:translateY(-8px)}65%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+.kedi-label{font-size:9px;color:var(--navy);letter-spacing:0.06em;margin-top:2px}
+.kedi-bubble{position:absolute;bottom:60px;right:0;width:220px;background:#fff;border:0.5px solid rgba(0,75,139,0.2);border-radius:12px;border-bottom-right-radius:2px;padding:12px;display:none}
+.kedi-bubble.show{display:block}
+.kedi-bubble-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.kedi-bubble-name{font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:var(--navy);font-weight:500}
+.kedi-bubble-close{background:none;border:none;font-size:12px;cursor:pointer;color:var(--text-muted);line-height:1}
+.kedi-bubble-text{font-size:12px;line-height:1.5;color:var(--text-primary)}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header id="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="6" height="6" rx="1" fill="white"/>
+        <rect x="9" y="1" width="8" height="3" rx="1" fill="white"/>
+        <rect x="9" y="6" width="8" height="2" rx="1" fill="rgba(255,255,255,0.5)"/>
+        <rect x="1" y="9" width="8" height="2" rx="1" fill="rgba(255,255,255,0.5)"/>
+        <rect x="11" y="10" width="6" height="7" rx="1" fill="white"/>
+        <rect x="1" y="13" width="8" height="4" rx="1" fill="white"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">CAPA Command</div>
+      <div class="brand-sub">Localization Quality Management System</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-dot"></div>
+    <span class="live-label">Live</span>
+    <span class="timestamp" id="timestamp"></span>
+    <button class="btn-ghost" id="btn-export">Export backup</button>
+    <button class="btn-ghost" id="btn-import">Import backup</button>
+    <input type="file" id="import-input" accept=".json" style="display:none">
+  </div>
+</header>
+
+<!-- ONBOARDING MODAL -->
+<div class="modal-overlay" id="onboard-modal">
+  <div class="onboard-card">
+    <div class="onboard-logo">
+      <svg viewBox="0 0 18 18" fill="none" width="18" height="18">
+        <rect x="1" y="1" width="6" height="6" rx="1" fill="white"/>
+        <rect x="9" y="1" width="8" height="3" rx="1" fill="white"/>
+        <rect x="9" y="6" width="8" height="2" rx="1" fill="rgba(255,255,255,0.5)"/>
+        <rect x="1" y="9" width="8" height="2" rx="1" fill="rgba(255,255,255,0.5)"/>
+        <rect x="11" y="10" width="6" height="7" rx="1" fill="white"/>
+        <rect x="1" y="13" width="8" height="4" rx="1" fill="white"/>
+      </svg>
+    </div>
+    <div class="onboard-title">Welcome to CAPA Command</div>
+    <div class="onboard-sub">Localization quality management, properly documented.</div>
+    <div class="onboard-steps">
+      <div class="onboard-step">
+        <div class="onboard-step-num">Step 1</div>
+        <div class="onboard-step-title">Log an issue</div>
+        <div class="onboard-step-desc">Fill the form on the right. Kedi will guide you through each field.</div>
+      </div>
+      <div class="onboard-step">
+        <div class="onboard-step-num">Step 2</div>
+        <div class="onboard-step-title">Generate a report</div>
+        <div class="onboard-step-desc">Create a PDF-ready CAPA document with one click.</div>
+      </div>
+      <div class="onboard-step">
+        <div class="onboard-step-num">Step 3</div>
+        <div class="onboard-step-title">Track patterns</div>
+        <div class="onboard-step-desc">Your heatmap and analytics update automatically.</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="onboard-close">Open the dashboard</button>
+    <div class="onboard-note">Your data saves automatically in this browser. Export a JSON backup regularly.</div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal-card" id="report-content">
+    <div class="modal-top">
+      <span class="modal-ref" id="rpt-ref"></span>
+      <span class="status-pill" id="rpt-status"></span>
+    </div>
+    <div class="modal-title" id="rpt-title"></div>
+    <div class="modal-meta" id="rpt-meta"></div>
+    <hr class="modal-hr">
+    <div style="margin-bottom:10px"><span class="severity-badge" id="rpt-severity"></span></div>
+    <div class="modal-section-label">Issue description</div>
+    <div class="modal-text" id="rpt-desc"></div>
+    <div class="modal-section-label">Root cause</div>
+    <div class="modal-text" id="rpt-root"></div>
+    <hr class="modal-hr">
+    <div class="modal-action-grid">
+      <div class="modal-action-card">
+        <div class="modal-section-label">Corrective action</div>
+        <div class="modal-text" id="rpt-corrective" style="margin-bottom:0"></div>
+      </div>
+      <div class="modal-action-card">
+        <div class="modal-section-label">Preventive action</div>
+        <div class="modal-text" id="rpt-preventive" style="margin-bottom:0"></div>
+      </div>
+    </div>
+    <hr class="modal-hr">
+    <div class="modal-footer-row">
+      <span id="rpt-owner"></span>
+      <span id="rpt-due"></span>
+    </div>
+    <hr class="modal-hr">
+    <div class="modal-btn-row">
+      <button class="btn-navy" id="btn-export-pdf">Export PDF</button>
+      <button class="btn-ghost" id="btn-close-report">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+    <!-- KPI CARDS -->
+    <div class="kpi-row">
+      <div class="kpi-card red">
+        <div class="kpi-label">Open CAPAs</div>
+        <div class="kpi-num" id="kpi-open">0</div>
+        <div class="kpi-sub" style="color:var(--red)" id="kpi-open-trend"></div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">In Progress</div>
+        <div class="kpi-num" id="kpi-inprog">0</div>
+        <div class="kpi-sub" style="color:var(--text-muted)" id="kpi-inprog-sub"></div>
+      </div>
+      <div class="kpi-card teal">
+        <div class="kpi-label">Closed YTD</div>
+        <div class="kpi-num" id="kpi-closed">0</div>
+        <div class="kpi-sub" style="color:var(--teal)" id="kpi-closed-sub"></div>
+      </div>
+      <div class="kpi-card navy">
+        <div class="kpi-label">On-Time Closure</div>
+        <div class="kpi-num" id="kpi-ontime">—</div>
+        <div class="kpi-sub" style="color:var(--text-muted)" id="kpi-ontime-sub"></div>
+      </div>
+    </div>
+
+    <!-- CAPA LOG -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-label">Active CAPA log</span>
+        <button class="btn-ghost" id="btn-new-capa">+ New CAPA</button>
+      </div>
+      <div id="capa-log" class="log-wrap"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+    <!-- NEW CAPA FORM -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header">
+        <span style="display:flex;align-items:center">
+          <span class="pulsing-red"></span>
+          <span class="card-label">Log new CAPA</span>
+        </span>
+      </div>
+      <div class="form-body">
+        <div class="form-group">
+          <label class="form-label" for="f-project">Project name</label>
+          <input class="form-input" id="f-project" type="text" placeholder="e.g. Phase III Oncology Protocol">
+          <div class="form-error" id="err-project">Required</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-langpair">Language pair</label>
+            <input class="form-input" id="f-langpair" type="text" placeholder="EN→TR">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-category">Error category</label>
+            <select class="form-select" id="f-category">
+              <option value="">Select…</option>
+              <option>Terminology inconsistency</option>
+              <option>Mistranslation</option>
+              <option>Style &amp; tone deviation</option>
+              <option>Omission</option>
+              <option>Formatting error</option>
+              <option>Cultural adaptation failure</option>
+              <option>MT &amp; AI quality failure</option>
+              <option>Other</option>
+            </select>
+            <div class="form-error" id="err-category">Required</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Severity</label>
+          <div class="severity-toggle">
+            <button class="sev-btn" data-sev="minor">Minor</button>
+            <button class="sev-btn" data-sev="major">Major</button>
+            <button class="sev-btn" data-sev="critical">Critical</button>
+          </div>
+          <div class="form-error" id="err-severity">Required</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-description">Issue description</label>
+          <textarea class="form-textarea" id="f-description" rows="3" placeholder="Describe what happened, where, and how it was caught."></textarea>
+          <div class="form-error" id="err-description">Required</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-rootcause">Root cause</label>
+          <select class="form-select" id="f-rootcause">
+            <option value="">Select…</option>
+            <option>Style guide gap</option>
+            <option>Glossary missing entry</option>
+            <option>Vendor error</option>
+            <option>PM oversight</option>
+            <option>MT &amp; AI tool failure</option>
+            <option>Process breakdown</option>
+            <option>File handling error</option>
+            <option>Other</option>
+          </select>
+          <div class="form-error" id="err-rootcause">Required</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-corrective">Corrective action</label>
+          <textarea class="form-textarea" id="f-corrective" rows="2" placeholder="Past tense. What was done to fix this instance."></textarea>
+          <div class="form-error" id="err-corrective">Required</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-preventive">Preventive action</label>
+          <textarea class="form-textarea" id="f-preventive" rows="2" placeholder="Future-focused. What system change prevents recurrence."></textarea>
+          <div class="form-error" id="err-preventive">Required</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f-owner">Owner</label>
+            <input class="form-input" id="f-owner" type="text" placeholder="Name — Role">
+            <div class="form-error" id="err-owner">Required</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f-due">Due date</label>
+            <input class="form-input" id="f-due" type="date">
+            <div class="form-error" id="err-due">Required</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-status">Status</label>
+          <select class="form-select" id="f-status">
+            <option value="open">Open</option>
+            <option value="in-progress">In Progress</option>
+            <option value="closed">Closed</option>
+            <option value="verified">Verified</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-client">Client</label>
+          <input class="form-input" id="f-client" type="text" placeholder="Client name">
+        </div>
+        <button class="btn-primary" id="btn-submit">Log CAPA + Generate Report</button>
+        <button class="btn-reset" id="btn-reset">Reset form</button>
+      </div>
+    </div>
+
+    <!-- HEATMAP -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header">
+        <span class="card-label">Error frequency — last 28 days</span>
+      </div>
+      <div class="heatmap-grid" id="heatmap"></div>
+      <div class="heatmap-dates" id="heatmap-dates"></div>
+    </div>
+
+    <!-- BAR CHART -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-label">Top error categories</span>
+      </div>
+      <div class="bar-chart" id="bar-chart"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- KEDI -->
+<div id="kedi-container">
+  <div class="kedi-bubble" id="kedi-bubble">
+    <div class="kedi-bubble-header">
+      <span class="kedi-bubble-name">Kedi</span>
+      <button class="kedi-bubble-close" id="kedi-bubble-close">×</button>
+    </div>
+    <div class="kedi-bubble-text" id="kedi-bubble-text">Hi, I'm Kedi. Start by entering the project name above •ᴥ•</div>
+  </div>
+  <canvas id="kedi-canvas" width="80" height="48"></canvas>
+  <div class="kedi-label">Kedi</div>
+</div>
+
+<script>
+'use strict';
+
+// ── DATA ────────────────────────────────────────────────────────────────────
+const defaultCAPAs = [
+  {ref:"CAPA-2026-0047",project:"Phase III Oncology Protocol",langPair:"EN→TR",category:"MT & AI quality failure",severity:"major",status:"open",description:"MT output retained English drug dosage units without metric conversion. Three instances passed vendor QA undetected and were flagged at LQA stage. No client-facing impact.",rootCause:"MT & AI tool failure",corrective:"All affected segments rejected and manually re-translated by senior reviewer. Client notified with +4h revised ETA. Full LQA re-pass completed.",preventive:"Unit-conversion QA rule added to memoQ QA profile. Mandatory human review gate for all MT output in clinical and pharmaceutical content. Vendor formally briefed.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-03-10",createdDate:"2026-03-06",client:"Volga Partners"},
+  {ref:"CAPA-2026-0046",project:"Annual Report Localization",langPair:"EN→ZH",category:"Terminology inconsistency",severity:"critical",status:"open",description:"Financial terminology inconsistency across 14 segments. 'Net asset value' rendered with three different target-language equivalents within the same document. Flagged by client reviewer.",rootCause:"Glossary missing entry",corrective:"Unified terminology applied across all 14 segments. Client glossary updated with approved ZH equivalent. Document re-delivered within same business day.",preventive:"Mandatory glossary pre-check added to project kick-off checklist. TM updated with approved term locked as 'do not modify'.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-03-08",createdDate:"2026-03-04",client:"Feba Tech"},
+  {ref:"CAPA-2026-0045",project:"Game UI Strings — Live Ops Update",langPair:"TR→EN",category:"Cultural adaptation failure",severity:"minor",status:"in-progress",description:"Idiomatic TR expression in player achievement text translated literally into EN. Output was grammatically correct but culturally flat. Caught during internal LQA before release.",rootCause:"Style guide gap",corrective:"Affected string revised by native EN reviewer with gaming localization background. Replacement approved by client.",preventive:"Gaming tone and idiom section added to EN style guide. Reviewer briefing updated for live-ops cadence projects.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-03-18",createdDate:"2026-03-10",client:"GienTech"},
+  {ref:"CAPA-2026-0044",project:"EBRD Financial Summary Q1",langPair:"EN→TR",category:"Omission",severity:"major",status:"in-progress",description:"Footnote containing regulatory disclaimer omitted from target document. Source footnote was formatted as a text box in the original DOCX and not extracted by the CAT tool. Caught at PM review stage.",rootCause:"Process breakdown",corrective:"Missing footnote translated and inserted. Document reformatted and re-delivered. Client informed; no regulatory impact confirmed.",preventive:"Pre-translation file check added to QA checklist: all text boxes, headers, footers, and footnotes must be verified as extracted before translation begins.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-03-20",createdDate:"2026-03-11",client:"İzmir Municipality"},
+  {ref:"CAPA-2026-0043",project:"Clinical Trial Consent Form",langPair:"EN→KO",category:"Style & tone deviation",severity:"minor",status:"closed",description:"Formal register inconsistency in patient-facing consent form. Three segments used informal speech level inappropriate for medical documentation in Korean cultural context.",rootCause:"Vendor error",corrective:"Three segments revised to formal speech level by KO medical linguist. LQA re-pass completed. No patient impact.",preventive:"KO medical localization style guide updated with explicit speech level requirements. Added to vendor briefing template for all clinical content.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-03-01",createdDate:"2026-02-24",client:"Toppan Digital Language"},
+  {ref:"CAPA-2026-0042",project:"World Bank Project Summary",langPair:"EN→TR",category:"Formatting error",severity:"minor",status:"closed",description:"Table column alignment lost during DOCX-to-TMS file conversion. Two data tables rendered without borders in target document. Caught at final PM check before delivery.",rootCause:"Process breakdown",corrective:"Tables manually reformatted in target DOCX. Visual QA pass completed on all tables before re-delivery.",preventive:"Table integrity check added to final PM delivery checklist. DTP review mandatory for all documents containing structured data tables.",owner:"Duygu TAŞ — Senior LPM",dueDate:"2026-02-28",createdDate:"2026-02-20",client:"İzmir Municipality"}
+];
+
+const STORAGE_KEY = 'capa-command-data';
+const VISITED_KEY = 'capa-command-visited';
+
+let capas = [];
+let selectedSeverity = '';
+let expandedRef = null;
+let lastActivity = Date.now();
+let currentReportCapa = null;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { capas = JSON.parse(raw); } else { capas = JSON.parse(JSON.stringify(defaultCAPAs)); saveData(); }
+  } catch(e) { capas = JSON.parse(JSON.stringify(defaultCAPAs)); }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(capas));
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function formatDate(d) {
+  if (!d) return '—';
+  const parts = d.split('-');
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function isOverdue(dueDate, status) {
+  if (!dueDate || status === 'closed' || status === 'verified') return false;
+  return dueDate < today();
+}
+
+function nextRef() {
+  const year = new Date().getFullYear();
+  const existing = capas.map(c => {
+    const m = c.ref && c.ref.match(/CAPA-\d{4}-(\d{4})/);
+    return m ? parseInt(m[1]) : 0;
+  });
+  const max = existing.length ? Math.max(...existing) : 41;
+  return `CAPA-${year}-${String(max + 1).padStart(4, '0')}`;
+}
+
+function sortedCapas() {
+  return [...capas].sort((a, b) => {
+    const aOver = isOverdue(a.dueDate, a.status);
+    const bOver = isOverdue(b.dueDate, b.status);
+    if (aOver && !bOver) return -1;
+    if (!aOver && bOver) return 1;
+    return (a.dueDate || '').localeCompare(b.dueDate || '');
+  });
+}
+
+function sevClass(s) {
+  return s === 'minor' ? 'sev-minor' : s === 'major' ? 'sev-major' : 'sev-critical';
+}
+
+function statClass(s) {
+  return s === 'open' ? 'stat-open' : s === 'in-progress' ? 'stat-in-progress' : s === 'closed' ? 'stat-closed' : 'stat-verified';
+}
+
+function statLabel(s) {
+  return s === 'open' ? 'Open' : s === 'in-progress' ? 'In Progress' : s === 'closed' ? 'Closed' : 'Verified';
+}
+
+// ── TIMESTAMP ────────────────────────────────────────────────────────────────
+function updateTimestamp() {
+  const el = document.getElementById('timestamp');
+  if (!el) return;
+  const now = new Date();
+  const opts = {timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};
+  const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(now);
+  const get = t => parts.find(p=>p.type===t)?.value||'';
+  el.textContent = `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')} CET`;
+}
+setInterval(updateTimestamp, 1000);
+updateTimestamp();
+
+// ── KPI ──────────────────────────────────────────────────────────────────────
+function updateKPIs() {
+  const open = capas.filter(c => c.status === 'open').length;
+  const inprog = capas.filter(c => c.status === 'in-progress').length;
+  const closed = capas.filter(c => c.status === 'closed' || c.status === 'verified').length;
+
+  document.getElementById('kpi-open').textContent = open;
+  document.getElementById('kpi-inprog').textContent = inprog;
+  document.getElementById('kpi-closed').textContent = closed;
+
+  // This week trend
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const weekStr = weekAgo.toISOString().split('T')[0];
+  const thisWeek = capas.filter(c => c.status === 'open' && c.createdDate >= weekStr).length;
+  document.getElementById('kpi-open-trend').textContent = `+${thisWeek} this week`;
+
+  // Due today
+  const t = today();
+  const dueToday = capas.filter(c => c.dueDate === t && (c.status === 'open' || c.status === 'in-progress')).length;
+  document.getElementById('kpi-inprog-sub').textContent = `${dueToday} due today`;
+
+  // Avg resolution
+  const closedItems = capas.filter(c => (c.status === 'closed' || c.status === 'verified') && c.createdDate && c.dueDate);
+  if (closedItems.length) {
+    const avgDays = Math.round(closedItems.reduce((sum, c) => {
+      const diff = (new Date(c.dueDate) - new Date(c.createdDate)) / 86400000;
+      return sum + Math.max(0, diff);
+    }, 0) / closedItems.length);
+    document.getElementById('kpi-closed-sub').textContent = `avg ${avgDays}d resolution`;
+  } else {
+    document.getElementById('kpi-closed-sub').textContent = '—';
+  }
+
+  // On-time closure
+  const closedWithDates = capas.filter(c => (c.status === 'closed' || c.status === 'verified') && c.dueDate && c.createdDate);
+  if (closedWithDates.length) {
+    const onTime = closedWithDates.filter(c => c.dueDate >= c.createdDate).length;
+    const pct = Math.round((onTime / closedWithDates.length) * 100);
+    document.getElementById('kpi-ontime').textContent = `${pct}%`;
+    document.getElementById('kpi-ontime-sub').textContent = `${onTime}/${closedWithDates.length} on time`;
+  } else {
+    document.getElementById('kpi-ontime').textContent = '—';
+    document.getElementById('kpi-ontime-sub').textContent = 'No closed CAPAs';
+  }
+}
+
+// ── LOG ──────────────────────────────────────────────────────────────────────
+function renderLog() {
+  const container = document.getElementById('capa-log');
+  container.innerHTML = '';
+  const sorted = sortedCapas();
+  if (!sorted.length) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:12px">No CAPAs logged yet.</div>';
+    return;
+  }
+  sorted.forEach(capa => {
+    const overdue = isOverdue(capa.dueDate, capa.status);
+    const isExpanded = expandedRef === capa.ref;
+
+    const row = document.createElement('div');
+    row.className = 'capa-row';
+    row.dataset.ref = capa.ref;
+    row.innerHTML = `
+      <div class="capa-row-top">
+        <span class="ref-pill">${capa.ref}</span>
+        <span class="project-name">${capa.project || '—'}</span>
+        <span class="severity-badge ${sevClass(capa.severity)}">${capa.severity ? capa.severity.charAt(0).toUpperCase()+capa.severity.slice(1) : '—'}</span>
+      </div>
+      <div class="capa-row-sub">${capa.category || ''}${capa.client ? ' · ' + capa.client : ''}</div>
+      <div class="capa-row-meta">
+        <span class="due-date ${overdue ? 'overdue' : ''}">Due ${formatDate(capa.dueDate)}${overdue ? ' — Overdue' : ''}</span>
+        <span class="status-pill ${statClass(capa.status)}">${statLabel(capa.status)}</span>
+      </div>`;
+    row.addEventListener('click', () => toggleExpand(capa.ref));
+    container.appendChild(row);
+
+    const exp = document.createElement('div');
+    exp.className = `capa-expanded${isExpanded ? ' open' : ''}`;
+    exp.id = `exp-${capa.ref}`;
+    exp.innerHTML = `
+      <div class="expand-section">Description</div>
+      <div class="expand-text">${capa.description || '—'}</div>
+      <div class="expand-section">Root cause</div>
+      <div class="expand-text">${capa.rootCause || '—'}</div>
+      <div class="expand-grid">
+        <div class="expand-action-card">
+          <div class="expand-section" style="margin-top:0">Corrective action</div>
+          <div class="expand-text">${capa.corrective || '—'}</div>
+        </div>
+        <div class="expand-action-card">
+          <div class="expand-section" style="margin-top:0">Preventive action</div>
+          <div class="expand-text">${capa.preventive || '—'}</div>
+        </div>
+      </div>
+      <div class="expand-footer">
+        <div class="expand-footer-item">Owner: <strong>${capa.owner || '—'}</strong></div>
+        <div class="expand-footer-item">Due: <strong>${formatDate(capa.dueDate)}</strong></div>
+      </div>
+      <div class="expand-actions" style="margin-top:10px">
+        <button class="btn-navy" data-action="pdf" data-ref="${capa.ref}">Generate PDF report</button>
+        <button class="btn-ghost" data-action="close" data-ref="${capa.ref}">Mark as closed</button>
+        <button class="btn-danger" data-action="delete" data-ref="${capa.ref}">Delete</button>
+      </div>`;
+    exp.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const ref = btn.dataset.ref;
+        if (action === 'pdf') { openReport(ref); }
+        else if (action === 'close') { markClosed(ref); }
+        else if (action === 'delete') { deleteCapa(ref); }
+      });
+    });
+    container.appendChild(exp);
+  });
+}
+
+function toggleExpand(ref) {
+  expandedRef = expandedRef === ref ? null : ref;
+  renderLog();
+}
+
+function markClosed(ref) {
+  const c = capas.find(x => x.ref === ref);
+  if (c) { c.status = 'closed'; saveData(); renderAll(); showToast('Status updated to Closed', 'green'); }
+}
+
+function deleteCapa(ref) {
+  if (!confirm(`Delete ${ref}? This cannot be undone.`)) return;
+  capas = capas.filter(c => c.ref !== ref);
+  if (expandedRef === ref) expandedRef = null;
+  saveData(); renderAll();
+  showToast('CAPA deleted', 'red');
+}
+
+// ── FORM ─────────────────────────────────────────────────────────────────────
+function prefillForm(capa) {
+  document.getElementById('f-project').value = capa.project || '';
+  document.getElementById('f-langpair').value = capa.langPair || '';
+  document.getElementById('f-category').value = capa.category || '';
+  document.getElementById('f-description').value = capa.description || '';
+  document.getElementById('f-rootcause').value = capa.rootCause || '';
+  document.getElementById('f-corrective').value = capa.corrective || '';
+  document.getElementById('f-preventive').value = capa.preventive || '';
+  document.getElementById('f-owner').value = capa.owner || '';
+  document.getElementById('f-due').value = capa.dueDate || '';
+  document.getElementById('f-status').value = capa.status || 'open';
+  document.getElementById('f-client').value = capa.client || '';
+  selectedSeverity = capa.severity || '';
+  updateSevButtons();
+}
+
+function updateSevButtons() {
+  document.querySelectorAll('.sev-btn').forEach(btn => {
+    btn.className = 'sev-btn';
+    if (btn.dataset.sev === selectedSeverity) {
+      btn.classList.add(`active-${selectedSeverity}`);
+    }
+  });
+}
+
+function resetForm() {
+  ['f-project','f-langpair','f-description','f-corrective','f-preventive','f-owner','f-client'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-category').value = '';
+  document.getElementById('f-rootcause').value = '';
+  document.getElementById('f-status').value = 'open';
+  document.getElementById('f-due').value = '';
+  selectedSeverity = '';
+  updateSevButtons();
+  document.querySelectorAll('.form-error').forEach(el => el.classList.remove('show'));
+}
+
+function validateForm() {
+  const fields = [
+    {id:'f-project', err:'err-project'},
+    {id:'f-category', err:'err-category'},
+    {id:'f-description', err:'err-description'},
+    {id:'f-rootcause', err:'err-rootcause'},
+    {id:'f-corrective', err:'err-corrective'},
+    {id:'f-preventive', err:'err-preventive'},
+    {id:'f-owner', err:'err-owner'},
+    {id:'f-due', err:'err-due'},
+  ];
+  let valid = true;
+  fields.forEach(f => {
+    const val = document.getElementById(f.id).value.trim();
+    const err = document.getElementById(f.err);
+    if (!val) { err.classList.add('show'); valid = false; } else { err.classList.remove('show'); }
+  });
+  const sevErr = document.getElementById('err-severity');
+  if (!selectedSeverity) { sevErr.classList.add('show'); valid = false; } else { sevErr.classList.remove('show'); }
+  return valid;
+}
+
+document.querySelectorAll('.sev-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedSeverity = btn.dataset.sev;
+    updateSevButtons();
+    document.getElementById('err-severity').classList.remove('show');
+  });
+});
+
+document.getElementById('btn-submit').addEventListener('click', () => {
+  if (!validateForm()) { showToast('Required fields missing', 'red'); return; }
+  const ref = nextRef();
+  const capa = {
+    ref,
+    project: document.getElementById('f-project').value.trim(),
+    langPair: document.getElementById('f-langpair').value.trim(),
+    category: document.getElementById('f-category').value,
+    severity: selectedSeverity,
+    status: document.getElementById('f-status').value,
+    description: document.getElementById('f-description').value.trim(),
+    rootCause: document.getElementById('f-rootcause').value,
+    corrective: document.getElementById('f-corrective').value.trim(),
+    preventive: document.getElementById('f-preventive').value.trim(),
+    owner: document.getElementById('f-owner').value.trim(),
+    dueDate: document.getElementById('f-due').value,
+    createdDate: today(),
+    client: document.getElementById('f-client').value.trim(),
+  };
+  capas.unshift(capa);
+  saveData();
+  renderAll();
+  showToast('Saved to browser', 'green');
+  triggerKediBounce();
+  openReport(ref);
+  resetForm();
+});
+
+document.getElementById('btn-reset').addEventListener('click', resetForm);
+document.getElementById('btn-new-capa').addEventListener('click', () => {
+  document.getElementById('f-project').focus();
+  document.querySelector('.right-col').scrollIntoView({behavior:'smooth'});
+});
+
+// ── REPORT MODAL ─────────────────────────────────────────────────────────────
+function openReport(ref) {
+  const capa = capas.find(c => c.ref === ref);
+  if (!capa) return;
+  currentReportCapa = capa;
+  document.getElementById('rpt-ref').textContent = capa.ref;
+  const sp = document.getElementById('rpt-status');
+  sp.className = `status-pill ${statClass(capa.status)}`;
+  sp.textContent = statLabel(capa.status);
+  document.getElementById('rpt-title').textContent = capa.project || '—';
+  document.getElementById('rpt-meta').textContent = `${capa.category || ''}${capa.langPair ? ' · ' + capa.langPair : ''} · Generated ${formatDate(today())}`;
+  const sb = document.getElementById('rpt-severity');
+  sb.className = `severity-badge ${sevClass(capa.severity)}`;
+  sb.textContent = capa.severity ? capa.severity.charAt(0).toUpperCase()+capa.severity.slice(1) : '—';
+  document.getElementById('rpt-desc').textContent = capa.description || '—';
+  document.getElementById('rpt-root').textContent = capa.rootCause || '—';
+  document.getElementById('rpt-corrective').textContent = capa.corrective || '—';
+  document.getElementById('rpt-preventive').textContent = capa.preventive || '—';
+  document.getElementById('rpt-owner').textContent = `Owner: ${capa.owner || '—'}`;
+  document.getElementById('rpt-due').textContent = `Due: ${formatDate(capa.dueDate)}`;
+  document.getElementById('report-modal').classList.add('open');
+}
+
+document.getElementById('btn-close-report').addEventListener('click', () => {
+  document.getElementById('report-modal').classList.remove('open');
+});
+
+document.getElementById('report-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('report-modal')) {
+    document.getElementById('report-modal').classList.remove('open');
+  }
+});
+
+// ── PDF EXPORT ────────────────────────────────────────────────────────────────
+document.getElementById('btn-export-pdf').addEventListener('click', () => {
+  if (!currentReportCapa) return;
+  const c = currentReportCapa;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({format:'a4',unit:'mm'});
+  const margin = 20;
+  const pageW = 210;
+  const usableW = pageW - margin * 2;
+  let y = margin;
+
+  function addText(text, x, fontSize, color, bold) {
+    doc.setFontSize(fontSize);
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    if (color) doc.setTextColor(...color);
+    else doc.setTextColor(26, 35, 50);
+    doc.text(text || '', x, y);
+  }
+
+  function addWrapped(text, x, fontSize, maxW) {
+    doc.setFontSize(fontSize);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(26,35,50);
+    const lines = doc.splitTextToSize(text || '', maxW);
+    doc.text(lines, x, y);
+    y += lines.length * (fontSize * 0.4) + 2;
+  }
+
+  function hr() { y += 2; doc.setDrawColor(200,210,220); doc.line(margin, y, pageW - margin, y); y += 5; }
+  function space(n) { y += n; }
+
+  // Header
+  doc.setFillColor(0, 75, 139);
+  doc.rect(margin, y - 5, usableW, 12, 'F');
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+  doc.text('CAPA Command — Localization Quality Management System', margin + 3, y + 3);
+  y += 14;
+
+  addText(c.ref, margin, 10, [0,75,139], true); y += 6;
+  addText(c.project, margin, 16, [26,35,50], true); y += 8;
+  addText(`${c.category || ''} · ${c.langPair || ''} · Generated ${formatDate(today())}`, margin, 9, [107,122,141]); y += 5;
+  hr();
+
+  addText(`Severity: ${c.severity ? c.severity.charAt(0).toUpperCase()+c.severity.slice(1) : '—'}`, margin, 10, [26,35,50], true); y += 7;
+  addText('Issue description', margin, 9, [107,122,141], true); y += 5;
+  addWrapped(c.description, margin, 10, usableW);
+  space(3);
+  addText('Root cause', margin, 9, [107,122,141], true); y += 5;
+  addWrapped(c.rootCause, margin, 10, usableW);
+  hr();
+
+  addText('Corrective action', margin, 9, [107,122,141], true); y += 5;
+  addWrapped(c.corrective, margin, 10, usableW);
+  space(3);
+  addText('Preventive action', margin, 9, [107,122,141], true); y += 5;
+  addWrapped(c.preventive, margin, 10, usableW);
+  hr();
+
+  addText(`Owner: ${c.owner || '—'}`, margin, 10, [26,35,50]); y += 5;
+  addText(`Due date: ${formatDate(c.dueDate)}`, margin, 10, [26,35,50]); y += 5;
+  addText(`Status: ${statLabel(c.status)}`, margin, 10, [26,35,50]); y += 8;
+  hr();
+
+  doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(150,160,175);
+  doc.text('Generated by CAPA Command — Localization Quality Management System', margin, y);
+
+  doc.save(`${c.ref}.pdf`);
+});
+
+// ── HEATMAP ──────────────────────────────────────────────────────────────────
+function renderHeatmap() {
+  const grid = document.getElementById('heatmap');
+  const dates = document.getElementById('heatmap-dates');
+  grid.innerHTML = '';
+  const cells = 28;
+  const now = new Date();
+  const cellColors = ['#E6F1FB','#B5D4F4','#378ADD','#185FA5','#004B8B'];
+
+  const dayMap = {};
+  capas.forEach(c => { if (c.createdDate) { dayMap[c.createdDate] = (dayMap[c.createdDate] || 0) + 1; } });
+
+  const dayStrings = [];
+  for (let i = cells - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const str = d.toISOString().split('T')[0];
+    dayStrings.push(str);
+    const count = dayMap[str] || 0;
+    const idx = Math.min(count, 4);
+    const cell = document.createElement('div');
+    cell.className = 'heatmap-cell';
+    cell.style.background = cellColors[idx];
+    cell.title = `${str}: ${count} CAPA${count !== 1 ? 's' : ''}`;
+    grid.appendChild(cell);
+  }
+  dates.innerHTML = `<span>${formatDate(dayStrings[0])}</span><span>${formatDate(dayStrings[dayStrings.length-1])}</span>`;
+}
+
+// ── BAR CHART ─────────────────────────────────────────────────────────────────
+function renderBarChart() {
+  const container = document.getElementById('bar-chart');
+  const counts = {};
+  capas.forEach(c => { if (c.category) counts[c.category] = (counts[c.category] || 0) + 1; });
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  container.innerHTML = '';
+  if (!sorted.length) {
+    container.innerHTML = '<div style="color:var(--text-muted);font-size:11px">No data yet.</div>';
+    return;
+  }
+  sorted.forEach(([cat, count]) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <span class="bar-label" title="${cat}">${cat}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(count/max)*100}%"></div></div>
+      <span class="bar-count">${count}</span>`;
+    container.appendChild(row);
+  });
+}
+
+// ── BACKUP EXPORT/IMPORT ──────────────────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(capas, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `capa-backup-${today()}.json`;
+  a.click();
+  showToast('Backup exported', 'green');
+  updateKediHint('export');
+});
+
+document.getElementById('btn-import').addEventListener('click', () => {
+  document.getElementById('import-input').click();
+});
+
+document.getElementById('import-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error('Invalid format');
+      const existingRefs = new Set(capas.map(c => c.ref));
+      const newOnes = imported.filter(c => c.ref && !existingRefs.has(c.ref));
+      capas = [...capas, ...newOnes];
+      saveData(); renderAll();
+      showToast(`${newOnes.length} CAPA${newOnes.length !== 1 ? 's' : ''} imported`, 'blue');
+    } catch { showToast('Invalid backup file', 'red'); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+// ── TOASTS ────────────────────────────────────────────────────────────────────
+function showToast(msg, type) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2000);
+}
+
+// ── ONBOARDING ────────────────────────────────────────────────────────────────
+function checkOnboarding() {
+  if (!localStorage.getItem(VISITED_KEY)) {
+    document.getElementById('onboard-modal').classList.add('open');
+  }
+}
+
+document.getElementById('onboard-close').addEventListener('click', () => {
+  document.getElementById('onboard-modal').classList.remove('open');
+  localStorage.setItem(VISITED_KEY, '1');
+});
+
+// ── KEDI CANVAS ───────────────────────────────────────────────────────────────
+function drawKedi() {
+  const canvas = document.getElementById('kedi-canvas');
+  const ctx = canvas.getContext('2d');
+  const s = 3;
+  ctx.clearRect(0, 0, 80, 48);
+
+  const p = (x, y, color) => { ctx.fillStyle = color; ctx.fillRect(x*s, y*s, s, s); };
+  const outline = '#2D1F14', body = '#C4A882', light = '#D4B896', chest = '#F5F5F0', cheek = '#E8A0A0', dark = '#1A1008';
+
+  // ears
+  p(2,0,outline); p(3,0,outline); p(4,0,outline);
+  p(2,1,body); p(3,1,body);
+  p(6,0,outline); p(7,0,outline); p(8,0,outline);
+  p(6,1,body); p(7,1,body);
+
+  // head outline
+  p(1,2,outline); p(2,2,body); p(3,2,body); p(4,2,body); p(5,2,body); p(6,2,body); p(7,2,body); p(8,2,body); p(9,2,outline);
+  p(1,3,outline); p(2,3,light); p(3,3,body); p(4,3,body); p(5,3,body); p(6,3,body); p(7,3,light); p(8,3,body); p(9,3,outline);
+  p(0,4,outline); p(1,4,body); p(2,4,body); p(3,4,body); p(4,4,body); p(5,4,body); p(6,4,body); p(7,4,body); p(8,4,body); p(9,4,outline);
+
+  // eyes
+  p(3,3,dark); p(7,3,dark);
+  // cheeks
+  p(2,4,cheek); p(8,4,cheek);
+
+  // body
+  p(0,5,outline); p(1,5,body); p(2,5,body); p(3,5,chest); p(4,5,chest); p(5,5,chest); p(6,5,body); p(7,5,body); p(8,5,body); p(9,5,body); p(10,5,body); p(11,5,outline);
+  p(0,6,outline); p(1,6,body); p(2,6,body); p(3,6,chest); p(4,6,chest); p(5,6,chest); p(6,6,body); p(7,6,body); p(8,6,body); p(9,6,body); p(10,6,light); p(11,6,body); p(12,6,outline);
+  p(0,7,outline); p(1,7,body); p(2,7,body); p(3,7,body); p(4,7,body); p(5,7,body); p(6,7,body); p(7,7,body); p(8,7,body); p(9,7,body); p(10,7,body); p(11,7,body); p(12,7,outline);
+  p(0,8,outline); p(1,8,light); p(2,8,body); p(3,8,body); p(4,8,body); p(5,8,body); p(6,8,body); p(7,8,body); p(8,8,body); p(9,8,body); p(10,8,body); p(11,8,outline);
+
+  // paws
+  p(1,9,outline); p(2,9,body); p(3,9,body); p(4,9,outline);
+  p(6,9,outline); p(7,9,body); p(8,9,body); p(9,9,outline);
+
+  // tail
+  p(13,5,outline); p(14,5,body); p(15,5,body); p(16,5,outline);
+  p(14,4,outline); p(15,4,body); p(16,4,body); p(17,4,outline);
+  p(15,3,outline); p(16,3,body); p(17,3,outline);
+  p(15,2,outline); p(16,2,outline);
+}
+
+// ── KEDI ANIMATIONS ───────────────────────────────────────────────────────────
+function triggerKediBounce() {
+  const canvas = document.getElementById('kedi-canvas');
+  canvas.style.animation = 'none';
+  canvas.offsetHeight;
+  canvas.style.animation = 'bounce 500ms ease forwards';
+  setTimeout(() => { canvas.style.animation = 'breathe 3s ease-in-out infinite'; }, 500);
+}
+
+function triggerWakeNudge() {
+  const canvas = document.getElementById('kedi-canvas');
+  canvas.style.animation = 'none';
+  canvas.offsetHeight;
+  canvas.style.animation = 'wake 400ms ease forwards';
+  setTimeout(() => { canvas.style.animation = 'breathe 3s ease-in-out infinite'; }, 400);
+}
+
+// Ear twitch
+function scheduleEarTwitch() {
+  const delay = 8000 + Math.random() * 6000;
+  setTimeout(() => {
+    const canvas = document.getElementById('kedi-canvas');
+    canvas.style.transform = 'translateX(1px)';
+    setTimeout(() => { canvas.style.transform = ''; }, 150);
+    scheduleEarTwitch();
+  }, delay);
+}
+scheduleEarTwitch();
+
+// Inactivity watcher
+document.addEventListener('mousemove', () => lastActivity = Date.now());
+document.addEventListener('keydown', () => lastActivity = Date.now());
+setInterval(() => {
+  if (Date.now() - lastActivity > 30000) {
+    triggerWakeNudge();
+    lastActivity = Date.now();
+  }
+}, 5000);
+
+// ── KEDI SPEECH BUBBLE ────────────────────────────────────────────────────────
+const hints = {
+  default:     "Hi, I'm Kedi. Start by entering the project name above •ᴥ•",
+  project:     "Format: [Document type] — [Language pair]. Example: Phase III Protocol — EN→TR •ᴥ•",
+  langPair:    "Use arrow notation: EN→TR, EN→ZH, TR→EN. Helps with filtering and reporting •ᴥ•",
+  category:    "Choose where the error originated, not how it was found •ᴥ•",
+  severity:    "Critical = client impact or regulatory risk. Major = rework required. Minor = caught internally •ᴥ•",
+  description: "Describe what happened, where, and how it was caught. Be specific — this is your audit trail •ᴥ•",
+  rootCause:   "Root cause is WHY it happened. 'MT tool failure' is better than 'translation error' •ᴥ•",
+  corrective:  "Past tense. What you did to fix this specific instance •ᴥ•",
+  preventive:  "Future-focused. What system change stops this from recurring •ᴥ•",
+  owner:       "The PM accountable for closure verification, not just the fix •ᴥ•",
+  dueDate:     "Industry standard: Critical = 48h, Major = 5 business days, Minor = next project cycle •ᴥ•",
+  saved:       "CAPA logged and saved to your browser. Export a backup regularly •ᴥ•",
+  export:      "Your JSON file contains all CAPAs. Keep it in Google Drive or your desktop •ᴥ•"
+};
+
+function updateKediHint(key) {
+  document.getElementById('kedi-bubble-text').textContent = hints[key] || hints.default;
+}
+
+function showKediBubble() { document.getElementById('kedi-bubble').classList.add('show'); }
+function hideKediBubble() { document.getElementById('kedi-bubble').classList.remove('show'); }
+
+document.getElementById('kedi-container').addEventListener('click', e => {
+  const bubble = document.getElementById('kedi-bubble');
+  if (!bubble.classList.contains('show')) { showKediBubble(); } else { hideKediBubble(); }
+});
+
+document.getElementById('kedi-bubble-close').addEventListener('click', e => {
+  e.stopPropagation(); hideKediBubble();
+});
+
+document.addEventListener('click', e => {
+  const container = document.getElementById('kedi-container');
+  if (!container.contains(e.target)) hideKediBubble();
+});
+
+// Field focus hints
+const fieldHints = [
+  ['f-project','project'], ['f-langpair','langPair'], ['f-category','category'],
+  ['f-description','description'], ['f-rootcause','rootCause'],
+  ['f-corrective','corrective'], ['f-preventive','preventive'],
+  ['f-owner','owner'], ['f-due','dueDate']
+];
+fieldHints.forEach(([id, key]) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('focus', () => {
+    updateKediHint(key);
+    if (document.getElementById('kedi-bubble').classList.contains('show')) {
+      document.getElementById('kedi-bubble-text').textContent = hints[key] || hints.default;
+    }
+  });
+});
+document.querySelectorAll('.sev-btn').forEach(btn => {
+  btn.addEventListener('focus', () => updateKediHint('severity'));
+});
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  updateKPIs();
+  renderLog();
+  renderHeatmap();
+  renderBarChart();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadData();
+drawKedi();
+renderAll();
+checkOnboarding();
+
+// Pre-fill form with sample data
+prefillForm(defaultCAPAs[0]);
+
+</script>
+</body>
+</html>
